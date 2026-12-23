@@ -79,7 +79,8 @@ sudo ohana capability status
 ```
 
 Ouvrir Vision sur `http://192.168.1.10:8000` et vérifier l'infrastructure,
-les configurations et les connexions restaurées.
+les configurations et les connexions restaurées. Si Vision était en HTTPS, son mot de
+passe n'est pas dans la sauvegarde : le redéfinir avec `sudo ohana vision-access`.
 
 ## Vérifier les permissions et l'accès iCloud
 
