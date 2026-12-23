@@ -1,0 +1,21 @@
+[Unit]
+Description=Téléinformation Linky vers INFRA-01 et HA-01
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/teleinfo2mqtt
+EnvironmentFile=/etc/teleinfo2mqtt.env
+ExecStart=/usr/bin/node index
+Restart=always
+RestartSec=10
+# Le programme ne s'arrête pas seul sur demande : son panneau reste à l'écoute.
+TimeoutStopSec=5
+DynamicUser=yes
+SupplementaryGroups=dialout
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

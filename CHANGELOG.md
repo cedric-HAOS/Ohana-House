@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- LINKY-01 sans Home Assistant : archive d'installation (`config/linky-01`) et procédure
+  [Installer-sans-Home-Assistant.md](docs/LINKY-01/Installer-sans-Home-Assistant.md).
+  Raspberry Pi OS Lite, teleinfo2mqtt, AdGuard Home et publication des mêmes entités
+  « RPI-Linky » vers HA-01. Essayé dans un Debian 13 simulé, pas encore sur la machine.
 - Veille d'Ohana depuis HA-01 : paquet Home Assistant
   `config/home-assistant/ohana-veille.yaml` et procédure
   [Veille-Ohana.md](docs/home-assistant/Veille-Ohana.md). HA-01 interroge Vision

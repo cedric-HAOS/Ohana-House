@@ -1,0 +1,18 @@
+[Unit]
+Description=État de LINKY-01 vers HA-01
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/teleinfo2mqtt.env
+ExecStart=/usr/bin/python3 /opt/rpi-linky-systeme/rpi_linky_systeme.py
+Restart=always
+RestartSec=10
+DynamicUser=yes
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target
