@@ -21,8 +21,8 @@ STATE_TOPIC = "ohana/rpi-linky/system/"
 CONFIG_TOPIC = "homeassistant/device/rpi_linky/config"
 
 PERCENT = {"unit_of_measurement": "%", "suggested_display_precision": 1}
-# Unité native de System Monitor, d'où venaient les mesures jusqu'ici.
-RATE = {"unit_of_measurement": "MB/s", "suggested_display_precision": 2}
+# Unité des mesures déjà enregistrées par HA-01 : la changer couperait leurs statistiques.
+RATE = {"unit_of_measurement": "kB/s", "suggested_display_precision": 2}
 # clé : (sujet, nom, unique_id, default_entity_id, particularités)
 SENSORS = {
     "cpu": ("cpu", "CPU", "cpu", "cpu", {**PERCENT, "icon": "mdi:cpu-64-bit"}),
@@ -151,7 +151,7 @@ class System:
                 values["cpu"] = f"{100 * (1 - idle / total):.1f}"
             if network and old_network and now > before:
                 for topic, new, old in zip(("network_in", "network_out"), network, old_network):
-                    values[topic] = f"{max(0, new - old) / (now - before) / 1_000_000:.3f}"
+                    values[topic] = f"{max(0, new - old) / (now - before) / 1000:.2f}"
         self.previous = (now, cpu, network)
         return values
 

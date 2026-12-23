@@ -75,7 +75,7 @@ sur le PC dans un gestionnaire de mots de passe.
 - Sur INFRA-01, après un cycle de synchronisation (5 minutes) :
   `systemctl status adguardhome-sync` et `nslookup ha-01.ohana.lan 192.168.1.12`.
 - Dans HA-01 : les entités Linky et « RPI-Linky » se mettent à jour. Les débits réseau sont publiés en
-  MB/s, l'unité par défaut de System Monitor.
+  kB/s, l'unité que HA-01 utilise déjà.
 - Sur LINKY-01 : `sudo reboot`, puis `systemctl status teleinfo2mqtt adguardhome rpi-linky-systeme`.
 
 ## 7. Adapter Ohana, dans Vision

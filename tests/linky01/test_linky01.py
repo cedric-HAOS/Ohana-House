@@ -39,13 +39,13 @@ class DiscoveryTests(unittest.TestCase):
                 "rpi_linky_network_in",
                 "sensor.rpi_linky_debit_reseau_entrant",
                 "network_in",
-                "MB/s",
+                "kB/s",
             ),
             "network_out": (
                 "rpi_linky_network_out",
                 "sensor.rpi_linky_debit_reseau_sortant",
                 "network_out",
-                "MB/s",
+                "kB/s",
             ),
             "boot": ("rpi_linky_last_boot", "sensor.rpi_linky_dernier_demarrage", "last_boot", None),
         }
@@ -90,7 +90,7 @@ class SystemTests(unittest.TestCase):
             state(125, 975, 5_000_000, 1_000_000)
             second = system.read(10.0)
             self.assertEqual(second["cpu"], "25.0")
-            self.assertEqual((second["network_in"], second["network_out"]), ("0.500", "0.100"))
+            self.assertEqual((second["network_in"], second["network_out"]), ("500.00", "100.00"))
             self.assertEqual((second["memory"], second["swap"]), ("25.0", "25.0"))
             self.assertEqual((second["temperature"], second["load_1m"]), ("48.3", "0.42"))
             self.assertRegex(second["last_boot"], r"\+0[12]:00$")
