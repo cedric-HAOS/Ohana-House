@@ -94,16 +94,37 @@ bord gauche ; une valeur qui débute par un caractère spécial se met entre apo
   kB/s, l'unité que HA-01 utilise déjà.
 - Sur LINKY-01 : `sudo reboot`, puis `systemctl status teleinfo2mqtt adguardhome rpi-linky-systeme`.
 
-## 7. Adapter Ohana, dans Vision
+## 7. Rendre à Ohana le journal et la sauvegarde
 
-À faire quand tout fonctionne, et avant la prochaine sauvegarde programmée de LINKY-01 (le 1er du mois
-à 2:15) :
+Il faut un Agent qui accepte les adresses `ssh://` (version après 1.64.1). À faire avant la prochaine
+sauvegarde programmée de LINKY-01 (le 1er du mois à 2:15).
 
-1. **Sauvegardes :** désactiver LINKY-01. Elle passait par Home Assistant.
-2. **Journaux analysés par Tsunade :** décocher `linky-01`, pour la même raison.
-3. **Équipement LINKY-01 :** type « Raspberry Pi » au lieu de « Home Assistant ».
+1. **Sur INFRA-01**, créer la clé de l'Agent, une seule fois, puis afficher sa partie publique :
 
-Ohana ne peut plus proposer le redémarrage de `teleinfo2mqtt` : systemd le relance seul s'il s'arrête.
+   ```bash
+   sudo ssh-keygen -q -t ed25519 -N '' -C ohana-agent -f /etc/ohana-agent/keys/ohana-ssh
+   sudo chown root:ohana-agent /etc/ohana-agent/keys/ohana-ssh
+   sudo chmod 640 /etc/ohana-agent/keys/ohana-ssh
+   sudo cat /etc/ohana-agent/keys/ohana-ssh.pub
+   ```
+
+2. **Sur LINKY-01**, avec l'archive à jour, coller cette ligne entre les apostrophes :
+
+   ```bash
+   tar -xzf linky-01.tar.gz && cd linky-01 && sudo bash install.sh --cle 'ssh-ed25519 …'
+   ```
+
+   Cette clé ne marche que depuis INFRA-01 et n'ouvre pas de terminal : elle permet seulement de lire
+   le journal et les réglages.
+
+3. **Dans Vision, Configuration → Plugins → Sauvegardes :** adresse de LINKY-01
+   `ssh://ohana@linky-01.ohana.lan`, cible activée, puis bouton de test. Le jeton et le mot de passe
+   Home Assistant ne servent plus.
+4. **Dans Vision, équipement LINKY-01 :** type « Raspberry Pi » au lieu de « Home Assistant ». Laisser
+   `linky-01` coché dans les journaux analysés par Tsunade.
+
+Tsunade lit les erreurs du système et des trois services, sans leur activité normale. Ohana ne peut plus
+proposer le redémarrage de `teleinfo2mqtt` : systemd le relance seul s'il s'arrête.
 
 ## Entretien
 
@@ -115,5 +136,16 @@ Ohana ne peut plus proposer le redémarrage de `teleinfo2mqtt` : systemd le rela
 - **Mises à jour du système :** `sudo apt update && sudo apt full-upgrade`.
 - **Mises à jour des services :** refaire l'archive, la copier, puis `sudo bash install.sh` sans
   réglages. Ceux en place sont gardés.
-- **Panne de la carte :** reprendre à l'étape 3 avec `reglages.yaml`. AdGuard Home se remplit de
-  nouveau depuis ZWAVE-01 : il n'y a rien d'autre à sauvegarder.
+- **Coupure de courant :** la machine redémarre seule au retour du courant, puis systemd relance les
+  trois services.
+- **Panne de la carte :** refaire les étapes 3 à 5 sur une carte neuve, mais remettre les réglages
+  sauvegardés au lieu d'utiliser `reglages.yaml` :
+
+  1. Télécharger depuis iCloud la dernière `Ohana/Backups/linky-01/…_reglages.tar.age` et la copier sur
+     INFRA-01, où se trouve la clé de déchiffrement.
+  2. Sur INFRA-01, l'envoyer déchiffrée à LINKY-01 :
+     `sudo age -d -i /etc/ohana-agent/keys/infra-01.agekey FICHIER | ssh UTILISATEUR@192.168.1.12 'umask 077; cat > reglages.tar'`
+  3. Sur LINKY-01, dans `linky-01` : `sudo tar -xf ../reglages.tar -C /`, puis `sudo bash install.sh` et
+     `rm ../reglages.tar`. L'accès de l'Agent revient avec les réglages.
+  4. Sur INFRA-01, oublier l'ancienne identité de la machine :
+     `sudo -u ohana-agent ssh-keygen -R linky-01.ohana.lan -f /var/lib/ohana-agent/ssh_known_hosts`.

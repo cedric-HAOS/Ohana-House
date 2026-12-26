@@ -36,6 +36,7 @@ OWN_FILES = (
     "teleinfo2mqtt.service",
     "rpi-linky-systeme.service",
     "rpi_linky_systeme.py",
+    "ohana_acces.py",
 )
 EXECUTABLES = {"linky-01/install.sh", "linky-01/AdGuardHome"}
 

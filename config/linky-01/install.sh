@@ -3,6 +3,7 @@
 #
 #     sudo bash install.sh reglages.yaml    # première installation
 #     sudo bash install.sh                  # mise à jour : garde les réglages en place
+#     sudo bash install.sh --cle 'ssh-ed25519 …'   # idem, et autorise l'Agent d'INFRA-01
 #
 # reglages.yaml : configuration de l'add-on teleinfo2mqtt, copiée depuis Home Assistant.
 # Voir docs/LINKY-01/Installer-sans-Home-Assistant.md dans Ohana-House.
@@ -10,6 +11,11 @@
 set -euo pipefail
 
 SETTINGS="${1:-}"
+AGENT_KEY=""
+if [ "$SETTINGS" = --cle ]; then
+    SETTINGS=""
+    AGENT_KEY="${2:-}"
+fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE=/etc/teleinfo2mqtt.env
 
@@ -19,6 +25,10 @@ adguard_status() { curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1/
 
 [ "$(id -u)" -eq 0 ] || die "à lancer avec sudo"
 [ -n "$SETTINGS" ] || [ -f "$ENV_FILE" ] || die "indiquez les réglages : sudo bash install.sh reglages.yaml"
+if [ "${1:-}" = --cle ]; then
+    [[ "$AGENT_KEY" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+(\ [A-Za-z0-9@._-]+)?$ ]] \
+        || die "clé publique attendue entre apostrophes : --cle 'ssh-ed25519 AAAA… ohana-agent'"
+fi
 [ -z "$SETTINGS" ] || [ -f "$SETTINGS" ] || die "$SETTINGS introuvable"
 [ -f "$HERE/AdGuardHome" ] || die "à lancer depuis l'archive linky-01.tar.gz décompressée"
 . /etc/os-release
@@ -153,6 +163,26 @@ install -m 0644 "$HERE/rpi-linky-systeme.service" /etc/systemd/system/rpi-linky-
 systemctl daemon-reload
 systemctl enable --quiet rpi-linky-systeme
 systemctl restart rpi-linky-systeme
+
+# L'Agent lit le journal et copie les réglages, rien d'autre : la commande est imposée par sshd.
+access=/var/lib/ohana-acces
+if [ -n "$AGENT_KEY" ] || [ -f "$access/.ssh/authorized_keys" ]; then
+    step "Accès de l'Agent d'INFRA-01"
+    apt-get -qq install -y --no-install-recommends sudo openssh-server >/dev/null
+    id ohana >/dev/null 2>&1 || useradd --system --home-dir "$access" --shell /bin/sh --password '*' ohana
+    install -d -m 0755 "$access" "$access/.ssh"
+    install -D -m 0755 "$HERE/ohana_acces.py" /opt/ohana-acces/ohana_acces.py
+    echo 'ohana ALL=(root) NOPASSWD: /opt/ohana-acces/ohana_acces.py' > /etc/sudoers.d/ohana-acces.tmp
+    visudo -cqf /etc/sudoers.d/ohana-acces.tmp || die "règle sudo refusée"
+    chmod 0440 /etc/sudoers.d/ohana-acces.tmp
+    mv /etc/sudoers.d/ohana-acces.tmp /etc/sudoers.d/ohana-acces
+    if [ -n "$AGENT_KEY" ]; then
+        printf 'restrict,from="192.168.1.10",command="sudo -n /opt/ohana-acces/ohana_acces.py \\"$SSH_ORIGINAL_COMMAND\\"" %s\n' \
+            "$AGENT_KEY" > "$access/.ssh/authorized_keys"
+    fi
+    chown -R root:root "$access"
+    chmod 0644 "$access/.ssh/authorized_keys"
+fi
 
 if [ ! -e "$serial" ]; then
     echo "ATTENTION : $serial n'existe pas. Vérifiez la prise du module Linky." >&2

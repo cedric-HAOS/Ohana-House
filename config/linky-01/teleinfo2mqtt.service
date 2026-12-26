@@ -9,7 +9,10 @@ EnvironmentFile=/etc/teleinfo2mqtt.env
 ExecStart=/usr/bin/node index
 Restart=always
 RestartSec=10
-# Le programme ne s'arrête pas seul sur demande : son panneau reste à l'écoute.
+# Sur demande d'arrêt, le programme ferme MQTT et le port série mais son panneau le garde en vie.
+# Le terminer ensuite est un arrêt normal, pas une panne à signaler dans le journal.
+ExecStop=/bin/sh -c 'kill -TERM $MAINPID; sleep 1; kill -KILL $MAINPID'
+SuccessExitStatus=SIGKILL
 TimeoutStopSec=5
 DynamicUser=yes
 SupplementaryGroups=dialout
