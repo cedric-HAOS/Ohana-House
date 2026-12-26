@@ -68,6 +68,23 @@ PY
     umask 022
 fi
 
+# Module Linky sur les broches : le port doit être libre, et gérer la parité (ttyAMA0, pas ttyS0).
+serial="$(sed -n 's/^SERIAL="\(.*\)"$/\1/p' "$ENV_FILE")"
+case "$serial" in /dev/serial0 | /dev/ttyAMA* | /dev/ttyS*)
+    port="$(basename "$(readlink -f "$serial")")"
+    if [ ! -e "$serial" ] || [ "$port" = ttyS0 ] || systemctl -q is-active "serial-getty@$port"; then
+        cat >&2 <<EOF
+ERREUR : le port série des broches n'est pas prêt pour le module Linky. Lancer :
+    sudo raspi-config nonint do_serial_cons 1
+    sudo raspi-config nonint do_serial_hw 0
+    printf '\\n[all]\\ndtoverlay=disable-bt\\n' | sudo tee -a /boot/firmware/config.txt
+    sudo reboot
+puis relancer sans réglages, ils sont enregistrés : sudo bash install.sh
+EOF
+        exit 1
+    fi ;;
+esac
+
 step "Heure : INFRA-01 et Europe/Paris"
 timedatectl set-timezone Europe/Paris
 install -d /etc/systemd/timesyncd.conf.d
@@ -137,7 +154,6 @@ systemctl daemon-reload
 systemctl enable --quiet rpi-linky-systeme
 systemctl restart rpi-linky-systeme
 
-serial="$(sed -n 's/^SERIAL="\(.*\)"$/\1/p' "$ENV_FILE")"
 if [ ! -e "$serial" ]; then
     echo "ATTENTION : $serial n'existe pas. Vérifiez la prise du module Linky." >&2
     echo "   Ports présents : $(ls /dev/serial/by-id/* /dev/ttyUSB* /dev/ttyACM* /dev/ttyAMA* /dev/ttyS0 2>/dev/null | tr '\n' ' ')" >&2

@@ -21,8 +21,8 @@ la remettre et rallumer.
 2. Ouvrir **teleinfo2mqtt Ohana → Configuration → ⋮ → Modifier en YAML** et copier tout le contenu
    dans un fichier `reglages.yaml` sur le PC. Il contient des mots de passe : ne pas le mettre dans Git.
 3. Vérifier que `MQTT_URL` désigne HA-01 et noter la valeur de `SERIAL`. Un port `/dev/ttyUSB…` ou
-   `/dev/serial/by-id/…` convient tel quel. Pour `/dev/ttyAMA0` ou `/dev/ttyS0` (module sur les
-   broches), activer d'abord le port série avec `sudo raspi-config` à l'étape 4.
+   `/dev/serial/by-id/…` convient tel quel. `/dev/serial0`, `/dev/ttyAMA0` ou `/dev/ttyS0` désigne un
+   module sur les broches : préparer le port à l'étape 5.
 4. Retrouver l'identifiant et le mot de passe Home Assistant de LINKY-01 utilisés par la
    synchronisation (`replica` dans `/etc/ohana-agent/adguardhome-sync.yaml`, sur INFRA-01).
 
@@ -59,6 +59,19 @@ est à retirer d'abord avec `ssh-keygen -R 192.168.1.12`.
 scp C:\Users\cedri\Documents\GitHub\linky-01-installation\linky-01.tar.gz reglages.yaml UTILISATEUR@192.168.1.12:
 ```
 
+**Module sur les broches** (c'est le cas de LINKY-01, `/dev/serial0`) : libérer d'abord le port série,
+que Raspberry Pi OS réserve à une console, et lui donner le port matériel du Bluetooth. L'autre port
+du Pi 3 ne gère pas la parité du Linky. Le Bluetooth est alors désactivé.
+
+```bash
+sudo raspi-config nonint do_serial_cons 1
+sudo raspi-config nonint do_serial_hw 0
+printf '\n[all]\ndtoverlay=disable-bt\n' | sudo tee -a /boot/firmware/config.txt
+sudo reboot
+```
+
+Après le redémarrage, `readlink /dev/serial0` doit afficher `ttyAMA0`.
+
 Puis sur LINKY-01 :
 
 ```bash
@@ -69,6 +82,9 @@ Le script demande l'identifiant et le mot de passe d'AdGuard Home : saisir ceux 
 rien ne change sur INFRA-01. Il se termine par « Installation terminée » seulement si les trames sont
 lues et acceptées par INFRA-01 et HA-01. Supprimer ensuite `reglages.yaml` de LINKY-01 et le ranger
 sur le PC dans un gestionnaire de mots de passe.
+
+« Réglages illisibles (… line N, column M) » : la ligne N est mal copiée. Chaque réglage commence au
+bord gauche ; une valeur qui débute par un caractère spécial se met entre apostrophes.
 
 ## 6. Vérifier
 
